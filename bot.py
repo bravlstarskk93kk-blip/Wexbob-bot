@@ -4,8 +4,8 @@ import telebot
 from telebot import types
 
 # ==== НАСТРОЙКИ ====
-TOKEN = os.environ["8807088459:AAHXxXHDhQMfj7jPglmT9Ffm41Noc1g1MTM"]
-ADMIN_ID = int(os.environ["8772793970"])
+TOKEN = os.environ["BOT_TOKEN"]
+ADMIN_ID = int(os.environ["ADMIN_ID"])
 
 bot = telebot.TeleBot(TOKEN)
 
