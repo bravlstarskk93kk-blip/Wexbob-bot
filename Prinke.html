@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тест на IQ</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #1e3c72, #2a5298);
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: #fff;
+  }
+  .card {
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(10px);
+    border-radius: 20px;
+    padding: 40px;
+    max-width: 480px;
+    width: 90%;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+    text-align: center;
+  }
+  h1 { margin-top: 0; font-size: 26px; }
+  p.sub { opacity: 0.8; margin-bottom: 25px; }
+  input[type="text"] {
+    width: 100%;
+    padding: 14px;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    font-size: 16px;
+    margin-bottom: 20px;
+    text-align: center;
+  }
+  input[type="text"]::placeholder { color: rgba(255,255,255,0.6); }
+  .progress {
+    height: 8px;
+    background: rgba(255,255,255,0.2);
+    border-radius: 4px;
+    margin-bottom: 15px;
+    overflow: hidden;
+  }
+  .progress-bar {
+    height: 100%;
+    background: #ffcc00;
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+  .counter { font-size: 13px; opacity: 0.7; margin-bottom: 15px; }
+  .question { font-size: 19px; margin-bottom: 25px; min-height: 70px; }
+  .options, .start-box {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  button {
+    background: #ffcc00;
+    color: #1e3c72;
+    border: none;
+    padding: 14px;
+    border-radius: 10px;
+    font-size: 16px;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.2s;
+  }
+  button:hover { transform: scale(1.03); }
+  button.option {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #fff;
+    font-weight: normal;
+  }
+  button.option:hover {
+    background: #ffcc00;
+    color: #1e3c72;
+  }
+  .screen { display: none; }
+  .screen.show { display: block; }
+  .result h2 { font-size: 22px; margin-bottom: 5px; }
+  .result .score {
+    font-size: 70px;
+    font-weight: bold;
+    color: #ffcc00;
+    margin: 10px 0;
+  }
+  .result .caption {
+    font-size: 22px;
+    margin-top: 10px;
+    font-weight: bold;
+  }
+  .restart { margin-top: 25px; }
+</style>
+</head>
+<body>
+
+<div class="card">
+
+  <!-- Экран ввода имени -->
+  <div class="screen show" id="startScreen">
+    <h1>🧠 Тест на IQ</h1>
+    <p class="sub">Введи своё имя и пройди 20 вопросов</p>
+    <div class="start-box">
+      <input type="text" id="nameInput" placeholder="Твоё имя">
+      <button onclick="startQuiz()">Начать тест</button>
+    </div>
+  </div>
+
+  <!-- Экран вопросов -->
+  <div class="screen" id="quiz">
+    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+    <div class="counter" id="counter"></div>
+    <div class="question" id="question"></div>
+    <div class="options" id="options"></div>
+  </div>
+
+  <!-- Экран результата -->
+  <div class="screen result" id="result">
+    <h2 id="resultName">Твой результат:</h2>
+    <div class="score" id="score">0</div>
+    <div class="caption">Wex король, а ты картошка 🥔</div>
+    <button class="restart" onclick="location.reload()">Пройти ещё раз</button>
+  </div>
+
+</div>
+
+<script>
+// 3 набора по 20 вопросов. При старте случайно выбирается один набор целиком.
+const questionSets = [
+
+  // ===== Набор 1 =====
+  [
+    { q: "Продолжи ряд: 3, 6, 11, 18, 27, ...?", options: ["36", "38", "40", "34"] },
+    { q: "Пять человек пожимают друг другу руки по одному разу. Сколько всего рукопожатий?", options: ["8", "10", "12", "9"] },
+    { q: "Какое число не подходит: 121, 144, 169, 200, 225?", options: ["121", "144", "200", "225"] },
+    { q: "Поезд проезжает 60 км за 45 минут. Сколько км он проедет за 2 часа при той же скорости?", options: ["150", "160", "170", "180"] },
+    { q: "Если сегодня 3-е число и это среда, каким днём недели будет 22-е число того же месяца?", options: ["Понедельник", "Вторник", "Среда", "Четверг"] },
+    { q: "Реши: (12 × 3) − (24 ÷ 4) + 5 = ?", options: ["35", "37", "39", "41"] },
+    { q: "Какая фигура следующая: круг, квадрат, круг, круг, квадрат, круг, круг, круг, ...?", options: ["Квадрат", "Круг", "Треугольник", "Ромб"] },
+    { q: "У отца в 4 раза больше лет, чем у сына. Через 20 лет он будет старше в 2 раза. Сколько лет сыну сейчас?", options: ["10", "12", "15", "8"] },
+    { q: "Сколько треугольников в правильной пятиконечной звезде (пентаграмме)?", options: ["5", "10", "11", "15"] },
+    { q: "Если A=1, B=2, C=3..., сколько будет сумма букв в слове 'КОТ' (К=12, О=16, Т=20)?", options: ["48", "44", "50", "46"] },
+    { q: "Продолжи ряд: 1, 4, 9, 16, 25, ...?", options: ["30", "36", "32", "34"] },
+    { q: "В корзине 3 яблока и 4 груши. Сколькими способами можно выбрать 1 фрукт?", options: ["3", "4", "7", "12"] },
+    { q: "Какое слово лишнее: Кот, Собака, Дельфин, Орёл?", options: ["Кот", "Собака", "Дельфин", "Орёл"] },
+    { q: "Реши: 15% от 240 = ?", options: ["30", "36", "24", "40"] },
+    { q: "Двое рабочих красят забор за 6 часов. За сколько часов покрасят забор 3 рабочих?", options: ["3", "4", "5", "2"] },
+    { q: "Продолжи: 2, 6, 12, 20, 30, ...?", options: ["40", "42", "44", "38"] },
+    { q: "Если ЗАВТРА было бы ВЧЕРА, то какой день был бы сегодня относительно СРЕДЫ?", options: ["Пятница", "Понедельник", "Суббота", "Четверг"] },
+    { q: "Сколько будет 7² − 5² ?", options: ["24", "20", "14", "18"] },
+    { q: "Из пяти одинаковых кубиков сложили фигуру. Сколько граней видно снаружи, если один кубик полностью скрыт внутри?", options: ["20", "24", "16", "18"] },
+    { q: "Какое число продолжает ряд: 5, 10, 20, 40, ...?", options: ["60", "70", "80", "90"] }
+  ],
+
+  // ===== Набор 2 =====
+  [
+    { q: "Продолжи ряд: 2, 5, 11, 23, 47, ...?", options: ["94", "95", "96", "93"] },
+    { q: "В классе 30 учеников. 60% из них — девочки. Сколько мальчиков?", options: ["10", "12", "18", "15"] },
+    { q: "Какое слово не подходит: Молоток, Отвёртка, Гвоздь, Пила?", options: ["Молоток", "Отвёртка", "Гвоздь", "Пила"] },
+    { q: "Если бы завтра был четверг, какой день недели был бы позавчера?", options: ["Понедельник", "Вторник", "Среда", "Воскресенье"] },
+    { q: "Реши: 9 × 9 − 8 × 8 = ?", options: ["17", "15", "19", "21"] },
+    { q: "Продолжи: 100, 90, 81, 73, ...?", options: ["66", "65", "64", "68"] },
+    { q: "У квадрата и круга одинаковая площадь. У какой фигуры периметр больше?", options: ["У квадрата", "У круга", "Одинаковый", "Нельзя определить"] },
+    { q: "Мама старше сына на 24 года. Через 6 лет она будет старше в 4 раза. Сколько лет сыну сейчас?", options: ["2", "3", "4", "5"] },
+    { q: "Какая буква следующая в ряду: А, В, Д, Ж, ...? (через одну по алфавиту)", options: ["З", "И", "К", "Л"] },
+    { q: "Сколько кубиков размером 1×1×1 нужно, чтобы собрать куб 3×3×3?", options: ["9", "18", "27", "24"] },
+    { q: "Реши: 40% от 150 минус 10% от 200 = ?", options: ["40", "50", "60", "45"] },
+    { q: "Продолжи ряд: 1, 1, 2, 3, 5, 8, ...?", options: ["11", "12", "13", "14"] },
+    { q: "Если 3 кота ловят 3 мыши за 3 минуты, сколько котов нужно, чтобы поймать 100 мышей за 100 минут?", options: ["100", "3", "10", "33"] },
+    { q: "Какое число лишнее: 2, 3, 5, 9, 11, 13?", options: ["2", "9", "11", "13"] },
+    { q: "Велосипедист проехал 45 км за 3 часа. С какой скоростью он должен ехать, чтобы проехать 90 км за 5 часов?", options: ["18 км/ч", "15 км/ч", "20 км/ч", "22 км/ч"] },
+    { q: "Продолжи: 4, 9, 16, 25, 36, ...?", options: ["42", "45", "49", "48"] },
+    { q: "Сколько прямых углов у обычного треугольника максимум?", options: ["0", "1", "2", "3"] },
+    { q: "Если код СОЛНЦЕ = 6, СТУЛ = 4, то сколько будет ОКНО?", options: ["3", "4", "5", "6"] },
+    { q: "В бочке 80 литров воды, каждый час выливают половину оставшегося. Сколько литров останется через 3 часа?", options: ["10", "15", "20", "5"] },
+    { q: "Продолжи ряд: 3, 9, 27, 81, ...?", options: ["162", "216", "243", "324"] }
+  ],
+
+  // ===== Набор 3 =====
+  [
+    { q: "Продолжи ряд: 7, 14, 28, 56, ...?", options: ["102", "108", "112", "110"] },
+    { q: "В магазине скидка 25% на товар за 800 рублей. Сколько нужно заплатить?", options: ["600", "550", "650", "500"] },
+    { q: "Какое слово лишнее: Роза, Тюльпан, Дуб, Ромашка?", options: ["Роза", "Тюльпан", "Дуб", "Ромашка"] },
+    { q: "Если позавчера была пятница, какой день будет завтра?", options: ["Понедельник", "Вторник", "Среда", "Суббота"] },
+    { q: "Реши: 6 × 7 + 5 × 4 − 10 = ?", options: ["52", "48", "50", "54"] },
+    { q: "Продолжи: 200, 100, 50, 25, ...?", options: ["10", "12.5", "15", "20"] },
+    { q: "У прямоугольника стороны 8 и 5. Чему равна площадь?", options: ["13", "26", "40", "45"] },
+    { q: "Брат старше сестры на 5 лет. Через 10 лет их возраст в сумме будет 45. Сколько лет сестре сейчас?", options: ["10", "12", "15", "13"] },
+    { q: "Какая фигура следующая: треугольник, квадрат, пятиугольник, шестиугольник, ...?", options: ["Семиугольник", "Круг", "Ромб", "Восьмиугольник"] },
+    { q: "Сколько диагоналей у шестиугольника?", options: ["6", "9", "12", "15"] },
+    { q: "Реши: 25% от 80 плюс 50% от 40 = ?", options: ["35", "40", "45", "30"] },
+    { q: "Продолжи ряд: 2, 3, 5, 8, 13, 21, ...?", options: ["29", "31", "34", "33"] },
+    { q: "5 рабочих строят стену за 10 дней. За сколько дней построят стену 10 рабочих?", options: ["5", "3", "4", "6"] },
+    { q: "Какое число лишнее: 4, 8, 15, 16, 23, 42?", options: ["4", "15", "16", "42"] },
+    { q: "Машина проехала 120 км за 2 часа. Сколько времени понадобится, чтобы проехать 300 км с той же скоростью?", options: ["4 часа", "5 часов", "5.5 часов", "6 часов"] },
+    { q: "Продолжи: 1, 8, 27, 64, ...?", options: ["100", "125", "150", "121"] },
+    { q: "Сколько сторон у фигуры, сумма внутренних углов которой равна 900°?", options: ["6", "7", "8", "5"] },
+    { q: "Если код МОРЕ = 4, СОН = 3, то сколько будет ГОРА?", options: ["3", "4", "5", "6"] },
+    { q: "В баке 60 литров бензина, машина расходует 1/4 бака за час. Сколько литров останется через 2 часа?", options: ["15", "20", "30", "10"] },
+    { q: "Продолжи ряд: 5, 15, 45, 135, ...?", options: ["270", "405", "450", "540"] }
+  ]
+
+];
+
+let selectedQuestions = [];
+let current = 0;
+let userName = "";
+
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function startQuiz() {
+  const input = document.getElementById('nameInput');
+  userName = input.value.trim();
+  if (!userName) {
+    input.style.border = "1px solid #ff5555";
+    input.placeholder = "Введи имя!";
+    return;
+  }
+
+  // Случайно выбираем один из 3 наборов по 20 вопросов
+  const randomSetIndex = Math.floor(Math.random() * questionSets.length);
+  selectedQuestions = questionSets[randomSetIndex];
+  current = 0;
+
+  document.getElementById('startScreen').classList.remove('show');
+  document.getElementById('quiz').classList.add('show');
+
+  showQuestion();
+}
+
+function showQuestion() {
+  const item = selectedQuestions[current];
+  const questionEl = document.getElementById('question');
+  const optionsEl = document.getElementById('options');
+  const progressBar = document.getElementById('progressBar');
+  const counterEl = document.getElementById('counter');
+
+  questionEl.textContent = item.q;
+  counterEl.textContent = `Вопрос ${current + 1} из ${selectedQuestions.length}`;
+  optionsEl.innerHTML = '';
+
+  const shuffledOptions = shuffleArray(item.options);
+  shuffledOptions.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'option';
+    btn.textContent = opt;
+    btn.onclick = nextQuestion;
+    optionsEl.appendChild(btn);
+  });
+
+  progressBar.style.width = `${(current / selectedQuestions.length) * 100}%`;
+}
+
+function nextQuestion() {
+  current++;
+  if (current < selectedQuestions.length) {
+    showQuestion();
+  } else {
+    document.getElementById('progressBar').style.width = '100%';
+    document.getElementById('quiz').classList.remove('show');
+    const resultEl = document.getElementById('result');
+    resultEl.classList.add('show');
+    document.getElementById('resultName').textContent = `${userName}, твой результат:`;
+    document.getElementById('score').textContent = '0';
+  }
+}
+</script>
+
+</body>
+      </html>
